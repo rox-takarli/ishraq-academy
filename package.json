@@ -1,0 +1,21 @@
+{
+  "name": "ishraq-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "الموقع + خادم Node.js لحسابات الأكاديمية (تخزين JSON محلي + Google + Turnstile)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "reset-password": "node scripts/reset-password.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0"
+  }
+}

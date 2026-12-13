@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:url('nature-background.jpg') center center/cover fixed no-repeat;}body{font-family:Tahoma,Arial,sans-serif;color:#fff}
+#stage{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;background:url('nature-background.jpg') center center/cover fixed no-repeat;padding:0}
+#book{position:relative;display:flex;direction:rtl;align-items:stretch;justify-content:center;
+width:min(100vw,calc(100vh * 1.50));height:100vh;perspective:1800px;transform-style:preserve-3d}
+.page{position:relative;flex:1 1 50%;height:100%;min-width:0;
+background:
+linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,244,237,.98));display:flex;
+align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 30px rgba(0,0,0,.85)}
+.page img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;
+user-select:none;-webkit-user-drag:none;pointer-events:none}
+.single #book{width:100vw;height:100vh}
+.single .page{flex-basis:100%;background:rgba(255,255,255,.06);box-shadow:none}
+.single #leftPage,.single #spine{display:none}
+.single #rightImg{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
+#spine{position:absolute;z-index:10;top:0;bottom:0;left:50%;width:5px;transform:translateX(-50%);
+background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(255,255,255,.2),rgba(0,0,0,.75));
+box-shadow:0 0 10px rgba(0,0,0,.6)}
+
+#toolbar{position:fixed;z-index:100;top:50%;right:14px;left:auto;bottom:auto;transform:translateY(-50%);
+display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;background:transparent;
+border:0;box-shadow:none}
+#toolbar.hidden{display:none}
+#toolbar{transition:opacity .2s ease,transform .2s ease;opacity:.88}
+#toolbar:hover,#toolbar:focus-within{opacity:1}
+.nav-stack{display:flex;flex-direction:column;align-items:center;gap:4px}
+.page-counter{display:flex;align-items:center;justify-content:center;gap:3px;direction:ltr;
+padding:3px 6px;min-width:0;width:auto;height:28px;border-radius:8px;color:#fff;background:rgba(18,18,18,.46);
+border:1px solid rgba(255,255,255,.46);box-shadow:0 3px 12px rgba(0,0,0,.28)}
+.page-counter .page-total{font-weight:600;min-width:0;text-align:center;font-size:11px;white-space:nowrap;flex:0 0 auto}
+#pageNo{margin:0;width:28px!important;min-width:28px!important;flex:0 0 auto;text-align:center;border:0!important;background:transparent!important;padding:0!important;outline:none;font-size:11px;font-weight:600;-moz-appearance:textfield}
+#pageNo::-webkit-inner-spin-button,#pageNo::-webkit-outer-spin-button{ -webkit-appearance:none;margin:0 }
+#printToolbar{
+  display:flex;align-items:center;justify-content:center;
+  padding:3px 6px;width:auto;min-width:0;height:28px;border-radius:8px;color:#fff;background:rgba(18,18,18,.46);
+  border:1px solid rgba(255,255,255,.46);box-shadow:0 3px 12px rgba(0,0,0,.28);
+  font:inherit;direction:ltr;opacity:.88;
+}
+#printToolbar:hover,#printToolbar:focus-within{opacity:1}
+#printPageNo{width:26px!important;min-width:26px!important;text-align:center;border:0!important;background:transparent!important;padding:0!important;outline:none;font-size:11px;font-weight:600;-moz-appearance:textfield}
+#printPageNo::-webkit-inner-spin-button,#printPageNo::-webkit-outer-spin-button{ -webkit-appearance:none;margin:0 }
+
+button,input{font:inherit;color:#fff;background:rgba(18,18,18,.46);border:1px solid rgba(255,255,255,.46);border-radius:9px;padding:5px 8px}
+button{cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.28)}
+#showTab{position:fixed;z-index:120;bottom:max(10px,env(safe-area-inset-bottom));top:auto;right:8px;left:auto;display:none;padding:6px 9px;border-radius:8px;
+color:#fff;background:rgba(18,18,18,.46);border:1px solid rgba(255,255,255,.46);box-shadow:0 3px 12px rgba(0,0,0,.28);font:inherit;cursor:pointer}
+
+#status{display:none!important}
+#hint{position:fixed;z-index:80;left:50%;bottom:70px;transform:translateX(-50%);
+background:rgba(0,0,0,.58);padding:5px 11px;border-radius:13px;font-size:11px;white-space:nowrap}
+
+.zoomed #stage{align-items:flex-start;justify-content:flex-start;padding:0;overflow:auto}
+.zoomed #book{width:max-content;height:max-content;min-width:0;min-height:0;display:flex;align-items:flex-start;flex:none}
+.zoomed .page{flex:0 0 auto;min-width:0;min-height:0;height:auto;overflow:visible;background:#fff}
+.zoomed .page img{display:block;max-width:none;max-height:none;object-fit:fill;transform:none}
+.zoomed #rightImg,.zoomed #leftImg{transform:none}
+
+@media(max-width:800px){
+  /* In enlarged mobile mode the page itself is the scroll canvas. Its height
+     is always at least the viewport height, so the black stage cannot appear
+     underneath it. */
+  body.zoomed #stage{align-items:flex-start;justify-content:flex-start;background:#fff;overflow:auto;}
+  body.zoomed #book{margin:0;min-width:0;min-height:0;background:#fff;}
+  body.zoomed .page.active{position:relative;inset:auto;overflow:visible;background:#fff!important;}
+  body.zoomed .page.active img{position:relative;inset:auto;display:block!important;margin:0;object-fit:fill;}
+}
+
+.flip-next{animation:flipNext .62s cubic-bezier(.2,.75,.25,1)}
+.flip-prev{animation:flipPrev .62s cubic-bezier(.2,.75,.25,1)}
+@keyframes flipNext{0%{transform:rotateY(0)}48%{transform:rotateY(-88deg) scaleX(.98)}100%{transform:rotateY(0)}}
+@keyframes flipPrev{0%{transform:rotateY(0)}48%{transform:rotateY(88deg) scaleX(.98)}100%{transform:rotateY(0)}}
+
+@media(max-width:800px){
+#book{width:100vw;height:100vh}
+.page{display:none!important}
+.page.active{display:flex!important;flex-basis:100%}
+#spine{display:none}
+#toolbar{max-width:calc(100vw - 8px);overflow-x:auto;white-space:nowrap}
+}
+
+
+#welcome{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+overflow:hidden;color:#fff;direction:ltr;background:
+radial-gradient(circle at 76% 40%,rgba(91,105,112,.20),transparent 25%),
+radial-gradient(circle at 82% 85%,rgba(190,146,74,.10),transparent 30%),
+linear-gradient(115deg,#080b0d 0%,#11171a 48%,#07090a 100%)}
+#welcome:before{content:"";position:absolute;inset:0;
+background:radial-gradient(ellipse at 75% 45%,rgba(255,255,255,.08),transparent 22%);
+pointer-events:none}
+#welcome .welcome-person{position:absolute;z-index:2;right:4%;bottom:-2%;
+height:min(88vh,900px);width:auto;object-fit:contain;object-position:center bottom;
+filter:drop-shadow(-18px 18px 28px rgba(0,0,0,.48))}
+#welcome .card{position:relative;z-index:3;width:min(510px,42vw);margin-right:auto;margin-left:clamp(24px,7vw,110px);
+padding:clamp(24px,3.4vw,42px);text-align:center;direction:rtl;
+background:rgba(10,13,15,.58);border:1px solid rgba(226,199,126,.25);border-radius:24px;
+box-shadow:0 24px 70px rgba(0,0,0,.48);backdrop-filter:blur(5px)}
+#welcome .mark{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;
+color:#e5c987;border:1px solid rgba(229,201,135,.65);font-size:21px;margin-bottom:11px}
+#welcome h1{margin:0;font-size:clamp(38px,4.7vw,60px);font-weight:700;line-height:1.2;
+color:#f7f2e8;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+#welcome .line{width:100px;height:2px;margin:13px auto 16px;
+background:linear-gradient(90deg,transparent,#dfbf76,transparent)}
+#welcome .desc{font-size:clamp(17px,2vw,23px);line-height:1.55;color:#f3eee4;
+text-shadow:0 1px 8px rgba(0,0,0,.65)}
+#welcome .ideas{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:17px auto 4px}
+#welcome .idea{padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.06);
+border:1px solid rgba(255,255,255,.15);font-size:13px;color:#eee9df}
+#welcome .author{margin-top:14px;font-size:18px;letter-spacing:.2px;color:#e4c47d;direction:ltr}
+#welcome .slogan{margin-top:16px;font-size:clamp(16px,1.9vw,21px);line-height:1.75;color:#f2ede4}
+#welcome .slogan strong{color:#e8c77d}
+#welcome .meaning{display:none}
+#welcome .start{margin-top:21px;border:0;border-radius:999px;padding:11px 30px;
+font-size:17px;font-weight:600;background:#e1c47f;color:#16181a;cursor:pointer;
+box-shadow:0 8px 24px rgba(0,0,0,.38);transition:.18s}
+#welcome .start:hover{transform:translateY(-1px);filter:brightness(1.06)}
+#welcome .small{margin-top:11px;font-size:11px;color:rgba(255,255,255,.55)}
+#welcome.hide{display:none}
+@media(max-width:800px){
+#welcome{align-items:flex-end}
+#welcome .welcome-person{height:55vh;right:50%;transform:translateX(50%);bottom:34%}
+#welcome .card{width:min(88vw,510px);margin:0 auto 12px;padding:22px 18px;background:rgba(8,11,13,.72)}
+#welcome h1{font-size:40px}
+#welcome .desc{font-size:17px}
+#welcome .slogan{font-size:16px}
+}
+
+/* Soft book-stage background: removes the empty black areas while keeping the pages dominant. */
+#stage::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 45%,rgba(255,248,239,.22),transparent 42%);}#book{z-index:1}
+#welcome{z-index:1000}
+
+/* Welcome page — background now shows the welcome artwork itself, blurred (see #ambientWelcome) */
+#welcome{
+  background:#f5ecdf;
+  align-items:center;
+  justify-content:center;
+}
+#ambientWelcome{z-index:0}
+#welcome .welcome-art{z-index:1}
+#welcome .welcome-art{
+  position:relative;
+  width:min(100vw,100vh);
+  height:min(100vw,100vh);
+  aspect-ratio:1/1;
+  overflow:hidden;
+}
+#welcome .welcome-art picture{
+  display:block;
+  width:100%;
+  height:100%;
+}
+#welcome .welcome-art img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+#welcome .welcome-art #startReading{
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+}
+#welcome .welcome-art #startReading:focus{
+  outline:2px solid rgba(255,255,255,.75);
+  outline-offset:3px;
+}
+@media(max-width:800px){
+  #welcome .welcome-art{
+    width:min(100vw, calc(100vh * 941 / 1672));
+    height:min(100vh, calc(100vw * 1672 / 941));
+    aspect-ratio:941/1672;
+  }
+}
+
+/* Mobile presentation: same page proportions and full phone area, no cropping */
+@media (max-width:800px){
+  html,body,#stage,#book{
+    width:100%;height:100%;min-width:100%;min-height:100%;
+  }
+  html,body{background:url('natural-stage-background.jpg') center/cover fixed no-repeat;overflow:hidden}#stage{position:fixed;inset:0;padding:0;margin:0;display:block;overflow:auto;background:url('natural-stage-background.jpg') center/cover fixed no-repeat;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;}
+  #book{width:100vw;height:100dvh;min-height:100svh;display:block;margin:0;padding:0}
+  .page{
+    display:none!important;position:absolute;inset:0;
+    width:100vw;height:100dvh;min-height:100svh;
+    margin:0;padding:0;border:0;background:#fff!important;
+    box-shadow:none!important;overflow:hidden;
+  }
+  .page.active{display:block!important}
+  .page.active img{
+    display:block!important;position:absolute;inset:0;
+    width:100%;height:100%;min-width:0;min-height:0;
+    max-width:100%;max-height:100%;margin:0;padding:0;
+    object-fit:fill;object-position:center center;
+  }
+  #spine{display:none}
+  #toolbar{
+    top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:auto;left:50%;
+    max-width:calc(100vw - 8px);width:calc(100vw - 8px);overflow-x:auto;white-space:nowrap;
+    transform:translateX(-50%);padding:0;gap:2px;flex-direction:row;flex-wrap:nowrap;
+    justify-content:space-between;
+    background:transparent;border:0;box-shadow:none;
+  }
+  #toolbar button{min-width:32px;height:32px;padding:0;font-size:17px;line-height:1;flex:0 0 auto}
+  .nav-stack{flex-direction:row;align-items:center;gap:4px;flex:0 0 auto}
+  #pageNo{width:32px!important;min-width:32px!important;height:27px;padding:0!important;font-size:13px}
+  .page-counter,#printToolbar{height:29px;min-width:0;width:auto;padding:2px 6px;gap:3px;flex:0 0 auto}
+  .page-counter .page-total{min-width:0;font-size:13px}
+  #printPageNo{width:30px!important;min-width:30px!important;height:27px;padding:0!important;font-size:13px}
+  #status{display:none!important}
+  #hint{bottom:70px;max-width:70vw;overflow:hidden}
+  #showTab{top:max(8px,env(safe-area-inset-top));bottom:auto;right:8px;left:auto}
+
+  /* Welcome: fill the phone exactly, no crop; soft background if any edge remains */
+  #welcome{
+    background:#f5ecdf;
+  }
+  #welcome .welcome-art{
+    width:100vw;height:100dvh;min-height:100svh;
+    overflow:hidden;
+  }
+  #welcome .welcome-art img{
+    width:100%;height:100%;
+    max-width:none;max-height:none;
+    object-fit:fill;object-position:center center;
+  }
+}
+
+/* Final mobile cover parity: front and back covers use exactly the same viewport treatment as interior pages */
+@media (max-width:800px){
+  body.single #book{width:100vw;height:100dvh;min-height:100svh;display:block;}
+  body.single .page{display:none!important;position:absolute;inset:0;width:100vw;height:100dvh;min-height:100svh;
+    flex-basis:100%;background:#fff!important;box-shadow:none!important;overflow:hidden;}
+  body.single .page.active{display:block!important;}
+  body.single #rightPage{display:block!important;}
+  body.single #rightImg{display:block!important;position:absolute;inset:0;width:100%;height:100%;
+    max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:fill;object-position:center center;margin:0;padding:0;}
+}
+
+
+/* === Realistic hard-cover / paper-block treatment === */
+#book{transform-style:preserve-3d;filter:drop-shadow(0 24px 35px rgba(0,0,0,.32));}
+.page{transform-style:preserve-3d;backface-visibility:hidden;}
+.page img{position:relative;z-index:2;}
+
+body.single #book{transform-style:preserve-3d;overflow:visible;}
+body.single .page{
+  overflow:visible!important;
+  border-radius:2px;
+  transform-style:preserve-3d;
+}
+body.single .page img{
+  position:relative;
+  z-index:3;
+  border-radius:2px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.75) inset,
+    0 -1px 0 rgba(0,0,0,.12) inset,
+    0 12px 28px rgba(0,0,0,.28);
+}
+
+/* Paper-block edge columns removed on request (front-right and back-left). */
+
+/* A subtle hard-cover rim separates the cover artwork from ordinary pages. */
+body.single.cover-front #rightPage::after,
+body.single.cover-back #rightPage::after{
+  content:"";
+  position:absolute;
+  z-index:4;
+  inset:0;
+  pointer-events:none;
+  border:1px solid rgba(55,38,24,.24);
+  border-radius:2px;
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,.10),
+    inset 0 0 18px rgba(36,25,15,.13);
+}
+
+/* Opening / closing motion: a cover pivots from the spine rather than
+   rotating the whole book like a card. */
+#book.opening-cover #rightPage{
+  transform-origin:left center;
+  animation:coverOpen .92s cubic-bezier(.22,.72,.18,1) both;
+}
+#book.closing-cover #rightPage{
+  transform-origin:right center;
+  animation:coverClose .92s cubic-bezier(.22,.72,.18,1) both;
+}
+@keyframes coverOpen{
+  0%{transform:perspective(1800px) rotateY(0deg);filter:brightness(1)}
+  35%{transform:perspective(1800px) rotateY(-62deg) translateZ(8px);filter:brightness(.93)}
+  72%{transform:perspective(1800px) rotateY(-10deg) translateZ(3px);filter:brightness(.98)}
+  100%{transform:perspective(1800px) rotateY(0deg);filter:brightness(1)}
+}
+@keyframes coverClose{
+  0%{transform:perspective(1800px) rotateY(0deg);filter:brightness(1)}
+  35%{transform:perspective(1800px) rotateY(58deg) translateZ(8px);filter:brightness(.93)}
+  72%{transform:perspective(1800px) rotateY(8deg) translateZ(3px);filter:brightness(.98)}
+  100%{transform:perspective(1800px) rotateY(0deg);filter:brightness(1)}
+}
+
+/* Keep the page block visible outside the cover without affecting mobile. */
+@media(min-width:801px){
+  body.single #book{width:min(100vw,calc(100vh * 1.50));}
+  body.single #rightPage{position:relative;z-index:4;}
+}
+
+/* === Subtle artwork-inspired imagery inside the thick cover layer ===
+   Only the two OUTER cover faces (front cover, back cover) keep this thick
+   hard-cover treatment. The two INNER cover interfaces (front-inside,
+   back-inside) now carry their own decorative margin baked directly into
+   the page artwork, so they render like an ordinary book page and no
+   longer need this extra overlay. */
+body.single.cover-front #rightPage,
+body.single.cover-back #rightPage{
+  --cover-decor:none;
+  position:relative;
+  overflow:visible!important;
+  isolation:isolate;
+}
+
+/* The "thick" middle layer: real cropped imagery derived from its own cover,
+   kept soft and low-contrast so it reads as texture rather than a second cover. */
+body.single.cover-front #rightPage{--cover-decor:url('assets/cover-decor-front.png');}
+body.single.cover-back #rightPage{--cover-decor:url('assets/cover-decor-back.png');}
+
+@media(min-width:801px){
+  body.single.cover-front #rightPage::before,
+  body.single.cover-back #rightPage::before{
+    content:"";
+    position:absolute;
+    z-index:1;
+    pointer-events:none;
+    inset:0;
+    border-radius:2px;
+    background-image:
+      linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.10)),
+      var(--cover-decor);
+    background-size:cover,100% 100%;
+    background-position:center,center;
+    background-repeat:no-repeat;
+    opacity:.88;
+    filter:saturate(.78) brightness(1.04);
+    box-shadow:
+      0 0 0 1px rgba(70,48,32,.18),
+      0 3px 0 rgba(92,63,42,.26),
+      0 7px 13px rgba(0,0,0,.22);
+  }
+
+  /* A very thin outer layer makes the decorative band feel like part of the
+     physical cover instead of a floating frame. */
+  body.single.cover-front #rightPage::after,
+  body.single.cover-back #rightPage::after{
+    z-index:2;
+  }
+
+  /* Keep both outer cover interfaces exactly within the original page bounds.
+     No decorative/frame layer may extend below the original artwork. */
+  body.single.cover-front #rightPage::before,
+  body.single.cover-back #rightPage::before{
+    inset:0;
+    border-radius:2px;
+  }
+
+  body.single.cover-front #rightImg,
+  body.single.cover-back #rightImg{
+    position:relative;
+    z-index:3;
+  }
+}
+
+/* On phones the cover artwork already fills the screen; keep the added layer
+   out of the viewport so the four interfaces remain exactly as designed. */
+@media(max-width:800px){
+  body.single #rightPage::before{display:none!important;}
+}
+
+</style>
+
+<meta name="author" content="Drissi Amina">
+<meta name="robots" content="noindex,nofollow">
+<style id="dynamic-page-lighting">
+html,body,#stage{background:#f5ecdf;}
+#ambientLeft,#ambientRight,#ambientWelcome{
+  position:fixed;top:-8%;bottom:-8%;z-index:0;pointer-events:none;
+  background-size:cover;background-position:center;
+  filter:blur(60px) brightness(1.3) saturate(.9);
+  transform:scale(1.15);
+  opacity:.8;
+  transition:opacity .5s ease;
+}
+#ambientLeft{left:-8%;width:58%}
+#ambientRight{right:-8%;width:58%}
+body.single #ambientLeft{display:none}
+body.single #ambientRight{left:-8%;right:-8%;width:116%}
+#ambientWelcome{left:-8%;right:-8%;width:116%;opacity:.85}
+#stage::after{
+  content:"";
+  position:fixed;
+  inset:-12%;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(255,255,255,.55), transparent 30%),
+    radial-gradient(ellipse at 50% 78%, rgba(255,255,255,.22), transparent 38%);
+  mix-blend-mode:screen;
+  filter:blur(18px);
+  animation:pageLightBreath 5.5s ease-in-out infinite;
+}
+#book,#toolbar,#showTab,#hint,#status{z-index:2}
+@keyframes pageLightBreath{
+  0%,100%{opacity:.72;transform:scale(1)}
+  50%{opacity:1;transform:scale(1.025)}
+}
+@media (max-width:800px){
+  #ambientLeft{display:none}
+  #ambientRight{left:-8%;right:-8%;width:116%}
+}
+
+/* الواجهة الأخيرة (صفحة النهاية): إثراء التوهج المحيط بألوان إضافية
+   مستوحاة من الخلفية نفسها — وردي الستارة، وردي الورود، لون البحر،
+   ودفء غروب الشمس — بدل الاكتفاء بصدى ضبابي واحد. */
+body.cover-back #stage{
+  background:
+    radial-gradient(ellipse at 6% 22%,  rgba(214,120,142,.40), transparent 42%),
+    radial-gradient(ellipse at 90% 18%, rgba(240,190,140,.32), transparent 40%),
+    radial-gradient(ellipse at 78% 68%, rgba(120,158,176,.34), transparent 46%),
+    radial-gradient(ellipse at 30% 92%, rgba(226,140,150,.30), transparent 42%),
+    #f5ecdf;
+  transition:background 1.1s ease;
+}
+body.cover-back #ambientLeft,
+body.cover-back #ambientRight{
+  filter:blur(65px) brightness(1.28) saturate(1.45);
+  opacity:.92;
+}
+body.cover-back #stage::after{
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255,235,225,.5), transparent 32%),
+    radial-gradient(ellipse at 50% 82%, rgba(210,150,160,.22), transparent 38%);
+}
+</style>
+
+
+<title>دليل عملي متكامل لتكون هنا والآن</title>
+<meta name="description" content="قاعدتك الأساسية لبناء عقل مسلم لله حر يأخذك إلى حيث تشاء">
+<style id="gate-css">
+#gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#f5ecdf;font-family:Cairo,'Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;transition:opacity .35s ease}
+#gate.gone{opacity:0;pointer-events:none;visibility:hidden}
+.gate-card{width:min(420px,100%);background:#fff;border:1px solid #ead7df;border-radius:20px;padding:28px 24px;text-align:center;box-shadow:0 12px 40px rgba(139,45,87,.12)}
+.gate-brand{color:#8b2d57;font-weight:700;font-size:15px;margin-bottom:8px}
+#gateTitle{margin:0 0 8px;color:#5a3847;font-size:22px;line-height:1.5}
+#gateText{margin:0 0 16px;color:#6f5661;font-size:14.5px;line-height:1.9;min-height:1em}
+#gateForm{display:grid;gap:10px;margin-bottom:6px}
+#gateForm[hidden]{display:none}
+#gateForm input{height:46px;width:100%;box-sizing:border-box;border:1px solid #dec8d2!important;border-radius:12px;padding:0 14px;font:16px Cairo,Arial,sans-serif;direction:ltr;text-align:left;background:#fff!important;color:#3b2430!important;opacity:1!important;position:static!important}#gateForm input::placeholder{color:#a08a95}
+#gate button,#gate a.gbtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid #8b2d57;background:#8b2d57;color:#fff;font:700 15px Cairo,Arial,sans-serif;cursor:pointer;text-decoration:none}
+#gate button.ghost,#gate a.gbtn.ghost{background:transparent;color:#8b2d57}
+#gate a.google-auth-link{background:#fff!important;color:#3c4043!important;border-color:#dadce0!important;gap:9px}
+#gate a.google-auth-link svg{flex:none}
+#gate a.google-auth-link:hover{background:#fafafa!important}
+#gate button:disabled{opacity:.6;cursor:wait}
+#gateActions{display:flex;flex-direction:column;gap:10px}
+#gateStatus{min-height:1.3em;margin-top:8px;color:#8b2d57;font-size:13.5px}
+#wm{position:fixed;inset:0;z-index:50;pointer-events:none;background-repeat:repeat}
+/* ===== بطاقة الترحيب والترخيص ===== */
+#gate.letterOn{padding:8px}
+#gate .gate-card.letter{--z:1;width:min(560px,100%);height:calc(100vh - 16px);height:calc(100dvh - 16px);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding:calc(18px*var(--z)) calc(22px*var(--z)) calc(16px*var(--z))}
+#gate .gate-card.letter #gateText{display:none}
+#gate .gate-card.letter .gate-brand{font-size:calc(15px*var(--z));margin-bottom:calc(6px*var(--z))}
+#gate .gate-card.letter #gateTitle{font-size:calc(22px*var(--z));margin:0 0 calc(6px*var(--z))}
+#gate .gate-card.letter #gateStatus{min-height:0;margin:0}
+#gate .gate-card.letter #gateActions{margin-top:calc(10px*var(--z))}
+#gate .gate-card.letter #gateActions button{min-height:calc(46px*var(--z));font-size:calc(15px*var(--z))}
+#gateAvatar{width:calc(60px*var(--z,1));height:calc(60px*var(--z,1));border-radius:50%;margin:0 auto calc(6px*var(--z,1));border:3px solid #f1d7e1;background:#f7e9ef url(../assets/founder-amina.png) no-repeat;background-size:330%;background-position:76% 33%;flex:none}
+#gateAvatar.custom{background-size:cover;background-position:center}
+#gateAvatar[hidden],#gateLetter[hidden]{display:none}
+#gateLetter{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+#gateLetter p{margin:0;color:#6f5661;font-size:calc(12.4px*var(--z,1));line-height:1.75;text-align:center;text-wrap:pretty}
+#gateLetter hr{border:0;border-top:1px solid #ead7df;margin:0;width:100%}
+#gateLetter .licbox{font-size:calc(12px*var(--z,1));line-height:1.75;color:#7d6671}
+#gateLetter .licbox .ln{display:block;text-align:center;text-wrap:balance}
+#gateLetter .licbox .em{direction:ltr;unicode-bidi:isolate;color:#5a3847;font-weight:700;font-size:calc(13px*var(--z,1))}
+#gateLetter .licbox .nm{color:#5a3847;font-weight:700;font-size:calc(13px*var(--z,1))}
+#gateLetter .licbox .dt{white-space:nowrap}
+#gateLetter .licbox .priv{margin-top:calc(6px*var(--z,1))}
+#gateLetter .licbox .thanks{margin-top:calc(8px*var(--z,1));color:#5a3847;font-size:calc(13px*var(--z,1))}
+
+#book img,#ambientLeft,#ambientRight{-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none}
+@media print{html,body{display:none!important}}
+</style>
+<script>window.BOOK_URLS={};</script>
+</head>
+<body>
+<div id="gate" role="dialog" aria-live="polite">
+  <div class="gate-card" id="gateCard">
+    <div id="gateAvatar" hidden></div>
+    <div class="gate-brand">منهج اللحظة</div>
+    <h1 id="gateTitle">جارٍ التحقق…</h1>
+    <p id="gateText"></p>
+    <div id="gateLetter" hidden>
+      <p id="gp1">اخترتُ أن أرافقك في هذا الكتاب بصوري الشخصية، مرةً بعد مرة وفي وضعيات مختلفة، فتشعر وأنت تقرأ أن هناك من يمشي معك في الرحلة خطوة بخطوة، يصغي إليك ويأخذ بيدك.</p>
+      <p id="gp2">ولأن الصدق أساس الوعي، أحب أن أكون صادقة معك: صوري عُولجت بالذكاء الاصطناعي في مشاهد خيالية، فيها بحر وحدائق غير حقيقية، مع الحفاظ على ملامح وجهي وشعري كما هما. فأنا أعشق البحر وأراه شفاءً للروح والجسد، وأرى في الحديقة منظرًا طبيعيًا يشفي الجروح، فأردتُ أن يرافقك هذا الصفاء والسكينة في كل مشهد أظهر فيه.</p>
+      <p id="gp3">ولأنني أثق بك وأقدّرك، أعرف أنك ستتعامل مع هذه النسخة كالكنز الثمين الذي تحفظه في صندوق محكم الإغلاق.</p>
+      <hr>
+      <div class="licbox">
+        <span class="ln" id="licLead">هذه النسخة مرخّصة لحسابك:</span>
+        <span class="ln nm" id="licName" hidden></span>
+        <span class="ln em" id="licEmail"></span>
+        <span class="ln dt" id="licDate"></span>
+        <span class="ln priv" id="licPriv">النسخة الرقمية من الكتاب مرخّصة لحساب مشتريها للقراءة الشخصية فقط، ولا يجوز نسخها أو نشرها أو مشاركتها.</span>
+        <span class="ln thanks" id="licThanks">أُعلمك بأن سعر الكتاب كان رمزيًا للغاية، لأنني أحب أن يكون نفعه لك أكبر بكثير مما دفعتَه لي مقابلًا له. أنتظر تعليقاتك 🌿</span>
+      </div>
+    </div>
+    <form id="gateForm" hidden>
+      <input id="gateEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="username" required>
+      <input id="gatePass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+      <button type="submit">تسجيل الدخول</button>
+      <a class="gbtn google-auth-link" href="../api/auth/google?next=/reader/"><svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>الدخول باستخدام Google</span></a>
+    </form>
+    <div id="gateActions"></div>
+    <div id="gateStatus"></div>
+  </div>
+</div>
+
+<div id="welcome">
+  <div id="ambientWelcome"></div>
+  <div class="welcome-art">
+    <picture>
+    <source media="(max-width:800px)" srcset="welcome-mobile.png">
+    <img id="welcomeImg" src="welcome-desktop.png" alt="صفحة المدخل — منهج اللحظة">
+  </picture>
+    <button id="startReading" aria-label="ابدأ القراءة"></button>
+  </div>
+</div>
+<div id="stage">
+<div id="ambientLeft"></div>
+<div id="ambientRight"></div>
+<div id="book">
+<div class="page" id="rightPage"><img id="rightImg"></div>
+<div class="page" id="leftPage"><img id="leftImg"></div>
+<div id="spine"></div>
+</div>
+</div>
+
+<div id="toolbar">
+<button id="prev" aria-label="السابق" title="السابق">‹</button>
+<div class="nav-stack" aria-label="متصفحات الكتاب">
+  <div class="page-counter" aria-label="المنهج كامل">
+    <input id="pageNo" type="number" min="1" max="372">
+    <span>/</span>
+    <span class="page-total">372</span>
+  </div>
+  <div id="printToolbar" aria-label="الفهرس">
+    <input id="printPageNo" type="number" min="1" max="362" placeholder="—" aria-label="رقم الصفحة في الفهرس">
+  </div>
+</div>
+<button id="next" aria-label="التالي" title="التالي">›</button>
+<button id="minus" aria-label="تصغير" title="تصغير">−</button>
+<button id="plus" aria-label="تكبير" title="تكبير">+</button>
+<button id="reset" aria-label="إعادة الحجم" title="إعادة الحجم">↺</button>
+<button id="full" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button>
+<button id="hide" aria-label="إخفاء الأزرار" title="إخفاء الأزرار">⌃</button>
+</div>
+<button id="showTab" aria-label="إظهار الأزرار" title="إظهار الأزرار">☰</button>
+<div id="status"></div>
+<div id="hint">اسحب من اليمين إلى اليسار لفتح الصفحات — وعند النهاية سيُغلق الغلاف تلقائيًا</div>
+
+<script src="../local-client.js?v=20261213h"></script>
+<script src="../config.js?v=20261204a"></script>
+<script>
+const pages=["page_entry.jpg", "page_1.jpg", "page_2.jpg", "page_3.jpg", "page_4.jpg", "page_367.jpg", "page_368.jpg", "page_369.jpg", "page_5.jpg", "page_6.jpg", "page_7.jpg", "page_8.jpg", "page_9.jpg", "page_10.jpg", "page_11.jpg", "page_12.jpg", "page_13.jpg", "page_14.jpg", "page_15.jpg", "page_16.jpg", "page_17.jpg", "page_18.jpg", "page_19.jpg", "page_20.jpg", "page_21.jpg", "page_22.jpg", "page_23.jpg", "page_24.jpg", "page_25.jpg", "page_26.jpg", "page_27.jpg", "page_28.jpg", "page_29.jpg", "page_30.jpg", "page_31.jpg", "page_32.jpg", "page_33.jpg", "page_34.jpg", "page_35.jpg", "page_36.jpg", "page_37.jpg", "page_38.jpg", "page_39.jpg", "page_40.jpg", "page_41.jpg", "page_42.jpg", "page_43.jpg", "page_44.jpg", "page_45.jpg", "page_46.jpg", "page_47.jpg", "page_48.jpg", "page_49.jpg", "page_50.jpg", "page_51.jpg", "page_52.jpg", "page_53.jpg", "page_54.jpg", "page_55.jpg", "page_56.jpg", "page_57.jpg", "page_58.jpg", "page_59.jpg", "page_60.jpg", "page_61.jpg", "page_62.jpg", "page_63.jpg", "page_64.jpg", "page_65.jpg", "page_66.jpg", "page_67.jpg", "page_68.jpg", "page_69.jpg", "page_70.jpg", "page_71.jpg", "page_72.jpg", "page_73.jpg", "page_74.jpg", "page_75.jpg", "page_76.jpg", "page_77.jpg", "page_78.jpg", "page_79.jpg", "page_80.jpg", "page_81.jpg", "page_82.jpg", "page_83.jpg", "page_84.jpg", "page_85.jpg", "page_86.jpg", "page_87.jpg", "page_88.jpg", "page_89.jpg", "page_90.jpg", "page_91.jpg", "page_92.jpg", "page_93.jpg", "page_94.jpg", "page_95.jpg", "page_96.jpg", "page_97.jpg", "page_98.jpg", "page_99.jpg", "page_100.jpg", "page_101.jpg", "page_102.jpg", "page_103.jpg", "page_104.jpg", "page_105.jpg", "page_106.jpg", "page_107.jpg", "page_108.jpg", "page_109.jpg", "page_110.jpg", "page_111.jpg", "page_112.jpg", "page_113.jpg", "page_114.jpg", "page_115.jpg", "page_116.jpg", "page_117.jpg", "page_118.jpg", "page_119.jpg", "page_120.jpg", "page_121.jpg", "page_122.jpg", "page_123.jpg", "page_124.jpg", "page_125.jpg", "page_126.jpg", "page_127.jpg", "page_128.jpg", "page_129.jpg", "page_130.jpg", "page_131.jpg", "page_132.jpg", "page_133.jpg", "page_134.jpg", "page_135.jpg", "page_136.jpg", "page_137.jpg", "page_138.jpg", "page_139.jpg", "page_140.jpg", "page_141.jpg", "page_142.jpg", "page_143.jpg", "page_144.jpg", "page_145.jpg", "page_146.jpg", "page_147.jpg", "page_148.jpg", "page_149.jpg", "page_150.jpg", "page_151.jpg", "page_152.jpg", "page_153.jpg", "page_154.jpg", "page_155.jpg", "page_156.jpg", "page_157.jpg", "page_158.jpg", "page_159.jpg", "page_160.jpg", "page_161.jpg", "page_162.jpg", "page_163.jpg", "page_164.jpg", "page_165.jpg", "page_166.jpg", "page_167.jpg", "page_168.jpg", "page_169.jpg", "page_170.jpg", "page_171.jpg", "page_172.jpg", "page_173.jpg", "page_174.jpg", "page_175.jpg", "page_176.jpg", "page_177.jpg", "page_178.jpg", "page_179.jpg", "page_180.jpg", "page_181.jpg", "page_182.jpg", "page_183.jpg", "page_184.jpg", "page_185.jpg", "page_186.jpg", "page_187.jpg", "page_188.jpg", "page_189.jpg", "page_190.jpg", "page_191.jpg", "page_192.jpg", "page_193.jpg", "page_194.jpg", "page_195.jpg", "page_196.jpg", "page_197.jpg", "page_198.jpg", "page_199.jpg", "page_200.jpg", "page_201.jpg", "page_202.jpg", "page_203.jpg", "page_204.jpg", "page_205.jpg", "page_206.jpg", "page_207.jpg", "page_208.jpg", "page_209.jpg", "page_210.jpg", "page_211.jpg", "page_212.jpg", "page_213.jpg", "page_214.jpg", "page_215.jpg", "page_216.jpg", "page_217.jpg", "page_218.jpg", "page_219.jpg", "page_220.jpg", "page_221.jpg", "page_222.jpg", "page_223.jpg", "page_224.jpg", "page_225.jpg", "page_226.jpg", "page_227.jpg", "page_228.jpg", "page_229.jpg", "page_230.jpg", "page_231.jpg", "page_232.jpg", "page_233.jpg", "page_234.jpg", "page_235.jpg", "page_236.jpg", "page_237.jpg", "page_238.jpg", "page_239.jpg", "page_240.jpg", "page_241.jpg", "page_242.jpg", "page_243.jpg", "page_244.jpg", "page_245.jpg", "page_246.jpg", "page_247.jpg", "page_248.jpg", "page_249.jpg", "page_250.jpg", "page_251.jpg", "page_252.jpg", "page_253.jpg", "page_254.jpg", "page_255.jpg", "page_256.jpg", "page_257.jpg", "page_258.jpg", "page_259.jpg", "page_260.jpg", "page_261.jpg", "page_262.jpg", "page_263.jpg", "page_264.jpg", "page_265.jpg", "page_266.jpg", "page_267.jpg", "page_268.jpg", "page_269.jpg", "page_270.jpg", "page_271.jpg", "page_272.jpg", "page_273.jpg", "page_274.jpg", "page_275.jpg", "page_276.jpg", "page_277.jpg", "page_278.jpg", "page_279.jpg", "page_280.jpg", "page_281.jpg", "page_282.jpg", "page_283.jpg", "page_284.jpg", "page_285.jpg", "page_286.jpg", "page_287.jpg", "page_288.jpg", "page_289.jpg", "page_290.jpg", "page_291.jpg", "page_292.jpg", "page_293.jpg", "page_294.jpg", "page_295.jpg", "page_296.jpg", "page_297.jpg", "page_298.jpg", "page_299.jpg", "page_300.jpg", "page_301.jpg", "page_302.jpg", "page_303.jpg", "page_304.jpg", "page_305.jpg", "page_306.jpg", "page_307.jpg", "page_308.jpg", "page_309.jpg", "page_310.jpg", "page_311.jpg", "page_312.jpg", "page_313.jpg", "page_314.jpg", "page_315.jpg", "page_316.jpg", "page_317.jpg", "page_318.jpg", "page_319.jpg", "page_320.jpg", "page_321.jpg", "page_322.jpg", "page_323.jpg", "page_324.jpg", "page_325.jpg", "page_326.jpg", "page_327.jpg", "page_328.jpg", "page_329.jpg", "page_330.jpg", "page_331.jpg", "page_332.jpg", "page_333.jpg", "page_334.jpg", "page_335.jpg", "page_336.jpg", "page_337.jpg", "page_338.jpg", "page_339.jpg", "page_340.jpg", "page_341.jpg", "page_342.jpg", "page_343.jpg", "page_344.jpg", "page_345.jpg", "page_346.jpg", "page_347.jpg", "page_348.jpg", "page_349.jpg", "page_350.jpg", "page_351.jpg", "page_352.jpg", "page_353.jpg", "page_354.jpg", "page_355.jpg", "page_356.jpg", "page_357.jpg", "page_358.jpg", "page_359.jpg", "page_360.jpg", "page_361.jpg", "page_362.jpg", "page_363.jpg", "page_364.jpg", "page_365.jpg", "page_366.jpg", "page_370.jpg", "page_end_entry.jpg"], N=pages.length;
+let current=1, zoom=1, sx=0, sy=0;
+const $=id=>document.getElementById(id);
+
+// Ambient background: instead of averaging pixel colors into flat gradients,
+// we show the actual current page image(s), heavily blurred, behind the book —
+// so the glow is a real, recognizable echo of the artwork itself.
+function put(id,n){
+ const e=$(id);
+ const u=(n>=1&&n<=N)?(window.BOOK_URLS||{})[pages[n-1]]:null;
+ if(u){e.src=u;e.style.display='block'}
+ else{e.removeAttribute('src');e.style.display='none'}
+}
+
+function updateAmbientBg(){
+ const rightSrc=$('rightImg').getAttribute('src');
+ const leftSrc=$('leftImg').getAttribute('src');
+ const l=$('ambientLeft'), r=$('ambientRight');
+ if(rightSrc) r.style.backgroundImage="url('"+rightSrc+"')"; else r.style.backgroundImage='';
+ if(leftSrc){ l.style.backgroundImage="url('"+leftSrc+"')"; l.style.opacity='.75'; }
+ else{ l.style.backgroundImage="url('"+(rightSrc||'')+"')"; l.style.opacity='.75'; }
+}
+
+function render(n,dir){
+ n=Math.max(1,Math.min(N,n));
+ // The embedded welcome page is a true first page. The original book's
+ // first page remains a standalone page immediately after it; from page 3
+ // onward, the original two-page rhythm is preserved.
+ const single = (n===1 || n===2 || n===N-1 || n===N);
+ document.body.classList.toggle('single',single);
+ document.body.classList.toggle('cover-front',n===1);
+ document.body.classList.toggle('cover-front-inside',n===2);
+ document.body.classList.toggle('cover-back-inside',n===N-1);
+ document.body.classList.toggle('cover-back',n===N);
+
+ if(single){put('rightImg',n);put('leftImg',0)}
+ else{put('rightImg',n);put('leftImg',n+1<=N?n+1:0)}
+
+ current=n;
+ $('pageNo').value=n;
+ $('pageNo').max=N;
+
+ // Printed page numbers used by the table of contents are offset by 8
+ // from the electronic navigator: the first numbered book page is digital 9.
+ const printedPage = (n>=9 && n<=370) ? (n-8) : null;
+ $('printPageNo').value = printedPage ?? '';
+ $('printPageNo').placeholder = printedPage ? '' : '—';
+
+ $('status').textContent=single
+   ? (n===1?'صفحة المدخل':(n===N?'النهاية':'الغلاف الأمامي'))
+   : ('الصفحتان '+n+' – '+Math.min(n+1,N));
+ localStorage.setItem('bookPage',String(n));
+
+ if(innerWidth<=800){
+   $('rightPage').classList.add('active');
+   $('leftPage').classList.remove('active');
+ }
+ requestAnimationFrame(()=>{applyZoom(); updateAmbientBg();});
+ for(let k=2;k<=4;k++){const u=(window.BOOK_URLS||{})[pages[n-1+k]]; if(u){const im=new Image(); im.src=u;}}
+ if(dir){
+   const opening = (dir==='next' && n===2);
+   const closing = (dir==='next' && n===N);
+   const cls = opening ? 'opening-cover' : (closing ? 'closing-cover' : (dir==='next'?'flip-next':'flip-prev'));
+   $('book').classList.remove('flip-next','flip-prev','opening-cover','closing-cover');
+   void $('book').offsetWidth;
+   $('book').classList.add(cls);
+   setTimeout(()=>$('book').classList.remove(cls),980);
+ }
+}
+
+function next(){
+ if(innerWidth<=800){
+   if(current<N) render(current+1,'next');
+ }else{
+   if(current===1) render(2,'next');
+   else if(current===2) render(3,'next');
+   else if(current<N-1) render(current+2,'next');
+   else if(current===N-1) render(N,'next');
+ }
+}
+function prev(){
+ if(innerWidth<=800){
+   if(current>1) render(current-1,'prev');
+ }else{
+   if(current===N) render(N-1,'prev');
+   else if(current===3) render(2,'prev');
+   else if(current===2) render(1,'prev');
+   else if(current>3) render(Math.max(3,current-2),'prev');
+ }
+}
+
+/*
+  Zoom is layout-based, not transform-based.
+  The enlarged page gets real width/height, so the browser can scroll to
+  every edge horizontally and vertically without clipping.
+*/
+function setPageSize(page,img,boxW,boxH){
+ // Measure the real image dimensions. The page must keep its native aspect
+ // ratio: zooming multiplies the rendered width AND height by exactly the
+ // same factor. We never stretch the image to the viewport rectangle.
+ const nw=img.naturalWidth;
+ const nh=img.naturalHeight;
+ if(!nw || !nh){
+   return {w:Math.max(1,Math.round(boxW*zoom)),h:Math.max(1,Math.round(boxH*zoom))};
+ }
+
+ // This is the exact "fit inside viewport" size at zoom 1.
+ const fit=Math.min(boxW/nw, boxH/nh);
+ const baseW=Math.max(1,Math.round(nw*fit));
+ const baseH=Math.max(1,Math.round(nh*fit));
+ const w=Math.max(1,Math.round(baseW*zoom));
+ const h=Math.max(1,Math.round(baseH*zoom));
+
+ page.style.width=w+'px';
+ page.style.height=h+'px';
+ img.style.width=w+'px';
+ img.style.height=h+'px';
+ img.style.maxWidth='none';
+ img.style.maxHeight='none';
+ img.style.objectFit='fill';
+ return {w,h};
+}
+
+function applyZoom(){
+ document.body.classList.toggle('zoomed',zoom>1.001);
+ const stage=$('stage'), book=$('book');
+ const vw=window.innerWidth, vh=window.innerHeight;
+ const mobile=vw<=800;
+
+ // At normal size, let the original responsive CSS determine the layout.
+ if(zoom<=1.001){
+   ['rightPage','leftPage'].forEach(id=>{
+     $(id).style.width='';
+     $(id).style.height='';
+   });
+   ['rightImg','leftImg'].forEach(id=>{
+     $(id).style.width='';
+     $(id).style.height='';
+     $(id).style.maxWidth='';
+     $(id).style.maxHeight='';
+     $(id).style.objectFit='';
+   });
+   book.style.width='';
+   book.style.height='';
+   stage.scrollLeft=0;
+   stage.scrollTop=0;
+   return;
+ }
+
+ // IMPORTANT: in zoomed mode the scrollable canvas is made from the actual
+ // rendered page sizes, not from the viewport dimensions. This means that
+ // both axes grow together and every pixel of every page remains reachable.
+ if(mobile){
+   const right=$('rightPage'), img=$('rightImg');
+   $('leftPage').style.display='none';
+   right.style.display='block';
+   right.classList.add('active');
+
+   // Mobile zoom: size the page from the viewport HEIGHT, not by fitting the
+   // whole image inside the viewport. This keeps the page vertically full
+   // and makes its width grow with the exact same aspect ratio, so there is
+   // never a black area left underneath an enlarged page.
+   const nw=img.naturalWidth, nh=img.naturalHeight;
+   let w,h;
+   if(nw && nh){
+     h=Math.max(1,Math.round(vh*zoom));
+     w=Math.max(1,Math.round(h*(nw/nh)));
+   }else{
+     h=Math.max(1,Math.round(vh*zoom));
+     w=Math.max(1,Math.round(vw*zoom));
+   }
+   right.style.width=w+'px';
+   right.style.height=h+'px';
+   img.style.width=w+'px';
+   img.style.height=h+'px';
+   img.style.maxWidth='none';
+   img.style.maxHeight='none';
+   img.style.objectFit='fill';
+   book.style.display='block';
+   book.style.width=w+'px';
+   book.style.height=h+'px';
+ }else{
+   $('leftPage').style.display='';
+   const halfW=Math.max(1,vw/2);
+   const r=setPageSize($('rightPage'),$('rightImg'),halfW,vh);
+   const l=setPageSize($('leftPage'),$('leftImg'),halfW,vh);
+   book.style.display='flex';
+   book.style.width=(r.w+l.w)+'px';
+   book.style.height=Math.max(r.h,l.h)+'px';
+ }
+
+ // Clamp only to the new scrollable bounds; horizontal and vertical scrolling
+ // are both native and therefore expose the complete enlarged page.
+ requestAnimationFrame(()=>{
+   stage.scrollLeft=Math.max(0,Math.min(stage.scrollLeft,stage.scrollWidth-stage.clientWidth));
+   stage.scrollTop=Math.max(0,Math.min(stage.scrollTop,stage.scrollHeight-stage.clientHeight));
+ });
+}
+
+// Images may not have their natural dimensions at the instant a new page is
+// selected. Re-apply zoom as soon as either visible page finishes loading.
+$('rightImg').addEventListener('load',()=>{ if(zoom>1.001) applyZoom(); updateAmbientBg(); });
+$('leftImg').addEventListener('load',()=>{ if(zoom>1.001) applyZoom(); updateAmbientBg(); });
+
+$('next').onclick=next;
+$('prev').onclick=prev;
+$('pageNo').onchange=()=>render(parseInt($('pageNo').value)||1);
+$('printPageNo').onchange=()=>{
+  const printed=parseInt($('printPageNo').value);
+  if(Number.isFinite(printed)) render(printed+8);
+};
+
+$('plus').onclick=()=>{
+ zoom=Math.min(5,Math.round((zoom+0.25)*100)/100);
+ applyZoom();
+};
+$('minus').onclick=()=>{
+ zoom=Math.max(1,Math.round((zoom-0.25)*100)/100);
+ applyZoom();
+};
+$('reset').onclick=()=>{
+ zoom=1;
+ applyZoom();
+ $('stage').scrollLeft=0;
+ $('stage').scrollTop=0;
+};
+
+$('full').onclick=async()=>{
+ try{
+   if(!document.fullscreenElement) await document.documentElement.requestFullscreen();
+   else await document.exitFullscreen();
+   setTimeout(()=>applyZoom(),120);
+ }catch(e){}
+};
+document.addEventListener('fullscreenchange',()=>setTimeout(applyZoom,80));
+
+$('hide').onclick=()=>{
+ $('toolbar').classList.add('hidden');
+ $('showTab').style.display='block';
+};
+$('showTab').onclick=()=>{
+ $('toolbar').classList.remove('hidden');
+ $('showTab').style.display='none';
+};
+
+
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key==='PageDown')next();
+ if(e.key==='ArrowRight'||e.key==='PageUp')prev();
+ if(e.key==='+'||e.key==='=')$('plus').click();
+ if(e.key==='-')$('minus').click();
+ if(e.key==='0')$('reset').click();
+ if(e.key==='Escape'){$('toolbar').classList.remove('hidden');$('showTab').style.display='none'}
+});
+
+// Horizontal swipe flips pages only when not zoomed.
+// When zoomed, native scroll/pan works in BOTH axes, including vertical.
+$('stage').addEventListener('mousedown',e=>{sx=e.clientX;sy=e.clientY});
+$('stage').addEventListener('mouseup',e=>{
+ if(zoom>1.01)return;
+ const dx=e.clientX-sx;
+ if(Math.abs(dx)>50) dx<0?next():prev();
+});
+$('stage').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('stage').addEventListener('touchend',e=>{
+ if(zoom>1.01)return;
+ const dx=e.changedTouches[0].clientX-sx;
+ if(Math.abs(dx)>50) dx<0?next():prev();
+},{passive:true});
+
+setTimeout(()=>$('hint').style.display='none',7000);
+window.addEventListener('resize',()=>applyZoom());
+['rightImg','leftImg'].forEach(id=>{
+  $(id).addEventListener('load',()=>applyZoom());
+});
+render(Math.max(1,Math.min(N,parseInt(localStorage.getItem('bookPage'))||1)),null);
+updateAmbientBg();
+
+// Welcome screen: show its own artwork, blurred, as the ambient backdrop —
+// same technique as the book pages.
+(function initWelcomeAmbient(){
+  const img=$('welcomeImg');
+  const w=$('ambientWelcome');
+  function apply(){ w.style.backgroundImage="url('"+img.currentSrc+"')"; }
+  if(img&&img.complete&&img.naturalWidth) apply();
+  else if(img) img.addEventListener('load',apply,{once:true});
+  window.addEventListener('resize',apply);
+})();
+</script>
+
+<script>
+document.getElementById('startReading').addEventListener('click',function(){
+  document.getElementById('welcome').classList.add('hide');
+  try{localStorage.setItem('welcomeSeen','1')}catch(e){}
+  // Enter the book at the front cover every time, then let the reader
+  // physically open it with the same hinge direction as a real RTL book.
+  if(typeof render==='function'){
+    render(1,null);
+    requestAnimationFrame(()=>{
+      const book=document.getElementById('book');
+      book.classList.remove('opening-cover');
+      void book.offsetWidth;
+      book.classList.add('opening-cover');
+      setTimeout(()=>book.classList.remove('opening-cover'),980);
+    });
+  }
+  if(typeof updateAmbientBg==='function') updateAmbientBg();
+});
+</script>
+<script>
+(function(){
+  'use strict';
+  var C=window.ISHRAQ_CONFIG||{}, d=document, $=function(i){return d.getElementById(i)};
+  var gate=$('gate'), title=$('gateTitle'), text=$('gateText'), form=$('gateForm'), acts=$('gateActions'), st=$('gateStatus');
+  var BUCKET='ebook', EXPIRES=900, sb=null, user=null, lastLoad=0, opened=false;
+
+  function state(t,m,showForm){ title.textContent=t; text.textContent=m||''; form.hidden=!showForm; acts.innerHTML=''; st.textContent=''; setLetter(false); }
+  function fitCard(){
+    var K=$('gateCard'); if(!K) return;
+    if(!K.classList.contains('letter')){ K.style.removeProperty('--z'); return; }
+    var lo=0.5, hi=1.8, m, i;
+    for(i=0;i<14;i++){
+      m=(lo+hi)/2; K.style.setProperty('--z',m);
+      if(K.scrollHeight<=K.clientHeight+1 && K.scrollWidth<=K.clientWidth+1) lo=m; else hi=m;
+    }
+    K.style.setProperty('--z',lo);
+  }
+  window.addEventListener('resize',function(){ setTimeout(fitCard,50); });
+  function setLetter(on){ var L=$('gateLetter'),A=$('gateAvatar'),K=$('gateCard'); if(L) L.hidden=!on; if(A) A.hidden=!on; if(K) K.classList.toggle('letter',!!on); gate.classList.toggle('letterOn',!!on); fitCard(); setTimeout(fitCard,120); }
+  var CARD_KEYS=['text_170','text_171','text_172','text_173','text_174','text_175','text_176','text_177','image_013'];
+  async function loadCardTexts(){
+    var T={};
+    try{ var r=await sb.from('site_content').select('content_key,content_value').in('content_key',CARD_KEYS);
+      if(r&&r.data) r.data.forEach(function(x){ if(x.content_value && String(x.content_value).trim()) T[x.content_key]=String(x.content_value); }); }catch(e){}
+    return T;
+  }
+  function putText(id,v){ var e=$(id); if(e&&v) e.textContent=v; }
+  async function loadLicense(){
+    var email=(user&&user.email)||'', name='', date=null;
+    try{ var p=await sb.from('profiles').select('name').eq('id',user.id).maybeSingle(); if(p&&p.data&&p.data.name) name=String(p.data.name).trim().slice(0,60); }catch(e){}
+    try{ var q=await sb.from('purchases').select('created_at').eq('user_id',user.id).eq('product','book').maybeSingle(); if(q&&q.data&&q.data.created_at) date=new Date(q.data.created_at); }catch(e){}
+    if(!date||isNaN(date.getTime())) date=new Date();
+    return {name:name,email:email,date:date};
+  }
+  function fmtDate(dt){ try{ return dt.toLocaleDateString('ar-DZ-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ return dt.toISOString().slice(0,10); } }
+  async function showLicense(){
+    var lic=await loadLicense(); window.ISH_LIC=lic;
+    var T=await loadCardTexts();
+    state(T.text_170||'مرحبًا بك في «دليل اللحظة المتكامل» 🌿','',false);
+    putText('gp1',T.text_171); putText('gp2',T.text_172); putText('gp3',T.text_173);
+    putText('licLead',T.text_174); putText('licPriv',T.text_175); putText('licThanks',T.text_176);
+    var av=$('gateAvatar'); if(av&&T.image_013){ av.style.backgroundImage='url("'+T.image_013.replace(/"/g,'%22')+'")'; av.classList.add('custom'); }
+    $('licEmail').textContent=lic.email;
+    var nm=$('licName'); nm.textContent=lic.name; nm.hidden=!lic.name;
+    $('licDate').textContent='بتاريخ '+fmtDate(lic.date);
+    setLetter(true);
+    btn(T.text_177||'فهمت، فتح الكتاب',function(){ setLetter(false); openBook(); });
+    fitCard(); setTimeout(fitCard,150); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitCard);
+  }
+  function btn(label,fn,ghost){ var b=d.createElement('button'); b.type='button'; b.textContent=label; if(ghost) b.className='ghost'; b.onclick=fn; acts.appendChild(b); return b; }
+  function link(label,href,ghost){ var a=d.createElement('a'); a.className='gbtn'+(ghost?' ghost':''); a.textContent=label; a.href=href; acts.appendChild(a); return a; }
+  function waLink(){
+    var n=String(C.WHATSAPP_NUMBER||'').replace(/\D/g,''); if(!n) return null;
+    if(n.charAt(0)==='0') n='213'+n.slice(1);
+    return 'https://wa.me/'+n+'?text='+encodeURIComponent('السلام عليكم، أريد تفعيل «دليل اللحظة المتكامل» على حسابي: '+((user&&user.email)||''));
+  }
+  function logout(){ sb.auth.signOut().then(function(){ user=null; proceed(); }); }
+
+  function configured(){
+    return !!(window.supabase && window.supabase.createClient && window.ishraqClient && window.ishraqClient());
+  }
+
+  async function loadUrls(){
+    var paths=pages.map(function(p){ return 'pages/'+p; });
+    var r=await sb.storage.from(BUCKET).createSignedUrls(paths,EXPIRES);
+    if(r.error) return {error:r.error};
+    var n=0;
+    (r.data||[]).forEach(function(it,i){ if(it&&it.signedUrl){ window.BOOK_URLS[pages[i]]=it.signedUrl; n++; } });
+    lastLoad=Date.now();
+    return {count:n};
+  }
+
+  function openBook(){
+    if(opened) return; opened=true;
+    gate.classList.add('gone');
+    var start=1; try{ start=parseInt(localStorage.getItem('bookPage'))||1; }catch(e){}
+    render(Math.max(1,Math.min(N,start)),null); updateAmbientBg();
+    setInterval(function(){ if(!d.hidden) loadUrls(); },12*60*1000);
+    d.addEventListener('visibilitychange',function(){ if(!d.hidden && Date.now()-lastLoad>12*60*1000) loadUrls(); });
+  }
+
+  async function proceed(){
+    state('جارٍ التحقق من حسابك…');
+    var s=await Promise.race([sb.auth.getSession(),new Promise(function(res){ setTimeout(function(){ res({timeout:true}); },12000); })]);
+    if(s&&s.timeout){
+      state('تعذّر التحقق من الحساب','تأخر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.');
+      btn('إعادة المحاولة',proceed); link('العودة إلى الأكاديمية','../',true);
+      return;
+    }
+    user=(s.data&&s.data.session)?s.data.session.user:null;
+    if(!user){
+      state('تسجيل الدخول مطلوب','هذا الكتاب متاح لمشتركي الأكاديمية فقط. سجّل الدخول بحسابك.',true);
+      link('العودة إلى الأكاديمية','../',true);
+      return;
+    }
+    state('جارٍ فتح الكتاب…','يتم التحقق من الشراء وتجهيز الصفحات.');
+    var r=await loadUrls();
+    if(r.error && /timeout|اتصال|شبكة|network/i.test(r.error.message||'')){
+      state('تعذّر الاتصال','تحقق من اتصالك بالإنترنت ثم أعد المحاولة.');
+      btn('إعادة المحاولة',proceed); link('العودة إلى الأكاديمية','../',true);
+      return;
+    }
+    if(!r.count){
+      state('الكتاب غير مفعَّل على حسابك','لم نجد شراءً مفعَّلًا للحساب: '+user.email+'. بعد إرسال وصل الدفع سنفعّل الكتاب لك.');
+      var wa=waLink(); if(wa) link('إرسال وصل الدفع عبر واتساب',wa);
+      btn('تحديث',proceed,true); btn('تسجيل الخروج',logout,true); link('العودة إلى الأكاديمية','../',true);
+      return;
+    }
+    showLicense();
+  }
+
+  // منع القائمة اليمنى وسحب صور الصفحات (رادع بسيط فقط)
+  d.addEventListener('contextmenu',function(e){ if(e.target.closest&&e.target.closest('#stage,#book')) e.preventDefault(); });
+  d.addEventListener('dragstart',function(e){ if(e.target.tagName==='IMG') e.preventDefault(); });
+
+  if(!configured()){
+    state('الموقع غير مهيّأ بعد','تعذّر تحميل عميل الحسابات في config.js.');
+    link('العودة إلى الأكاديمية','../',true);
+    return;
+  }
+  sb=window.ishraqClient();
+  form.addEventListener('submit',async function(e){
+    e.preventDefault();
+    var em=$('gateEmail').value.trim(), pw=$('gatePass').value;
+    if(!em||!pw){ st.textContent='أدخل البريد وكلمة المرور.'; return; }
+    st.textContent='جارٍ تسجيل الدخول…';
+    var r=await Promise.race([sb.auth.signInWithPassword({email:em,password:pw}),new Promise(function(res){ setTimeout(function(){ res({error:{message:'timeout'}}); },20000); })]);
+    if(r.error&&r.error.message==='timeout'){ st.textContent='تأخر الاتصال بالخادم. تحقق من الإنترنت ثم اضغط «تسجيل الدخول» مرة أخرى.'; return; }
+    if(r.error){ st.textContent=/not confirmed/i.test(r.error.message)?'يرجى تأكيد بريدك من الرسالة التي وصلتك أولًا.':'البريد الإلكتروني أو كلمة المرور غير صحيحة.'; return; }
+    $('gatePass').value='';
+    proceed();
+  });
+  proceed();
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  var d=document, b=d.body;
+  // تغبيش الكتاب عند مغادرة النافذة/التبويب (يعيق أدوات التسجيل التلقائي البسيطة)
+  var st=d.createElement('style');
+  st.textContent='body.away #stage{filter:blur(28px);transition:filter .15s}body{-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}';
+  d.head.appendChild(st);
+  function away(v){ b.classList.toggle('away',v); }
+  d.addEventListener('visibilitychange',function(){ away(d.hidden); });
+  window.addEventListener('blur',function(){ away(true); });
+  window.addEventListener('focus',function(){ away(false); });
+  // منع اختصارات الحفظ/الطباعة/عرض المصدر/أدوات المطوّر (رادع فقط)
+  d.addEventListener('keydown',function(e){
+    var k=(e.key||'').toLowerCase(), c=e.ctrlKey||e.metaKey;
+    var t=e.target&&e.target.tagName;
+    if(t==='INPUT'&&!(c&&(k==='s'||k==='p'||k==='u'))&&k!=='f12') return;
+    if(k==='f12'||k==='printscreen'||(c&&['s','p','u','a','c'].indexOf(k)>-1)||(c&&e.shiftKey&&['i','j','c','s'].indexOf(k)>-1)){
+      e.preventDefault(); e.stopPropagation();
+      if(k==='printscreen'&&navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(' ').catch(function(){}); }
+    }
+  },true);
+  d.addEventListener('copy',function(e){ e.preventDefault(); });
+  d.addEventListener('selectstart',function(e){ if(!(e.target.tagName==='INPUT')) e.preventDefault(); });
+})();
+</script>
+<script>
+/* إظهار/إخفاء كلمة المرور بأيقونة عين */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='.pw-eye-wrap{position:relative;display:block;width:100%}.pw-eye-wrap>input{width:100%;box-sizing:border-box;padding-left:46px!important}.pw-eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#8b2d57;padding:0;border-radius:10px}.pw-eye:focus-visible{outline:2px solid #8b2d57}.pw-eye svg{width:22px;height:22px;pointer-events:none}#gateForm .pw-eye-wrap>input{direction:ltr}';
+  document.head.appendChild(st);
+  var OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var SHUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+  function add(inp){
+    if(inp.dataset.eye) return; inp.dataset.eye='1';
+    var w=document.createElement('span'); w.className='pw-eye-wrap';
+    inp.parentNode.insertBefore(w,inp); w.appendChild(inp);
+    var b=document.createElement('button'); b.type='button'; b.className='pw-eye';
+    b.setAttribute('aria-label','إظهار كلمة المرور'); b.innerHTML=OPEN; w.appendChild(b);
+    b.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation();
+      var show=inp.type==='password';
+      inp.type=show?'text':'password';
+      b.innerHTML=show?SHUT:OPEN;
+      b.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور');
+      inp.focus();
+    });
+  }
+  function run(){ document.querySelectorAll('input[type="password"]').forEach(add); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+})();
+</script>
+</body>
+</html>

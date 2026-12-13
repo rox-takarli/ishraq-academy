@@ -1,0 +1,13 @@
+# الملفات التي لا يجب رفعها/خدمتها علنًا
+.env
+.env.*
+!.env.example
+server.js
+BACKEND-SETUP.md
+ADMIN-SETUP.txt
+scripts
+data
+uploads
+book
+node_modules
+npm-debug.log*

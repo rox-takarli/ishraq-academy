@@ -1,0 +1,88 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>إتمام تسجيل الدخول — إشراق نور الوعي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Amiri:wght@700&display=swap"/>
+<style>
+  :root{--wine:#8b2d57;--ink:#4a2637;--line:#ead7df;--cream:#fff9f7}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0%,#fbe7ef,var(--cream) 55%);color:var(--ink);font-family:Cairo,Arial,sans-serif;line-height:1.8}
+  .card{width:min(440px,100%);background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px 24px;text-align:center;box-shadow:0 24px 70px rgba(97,46,69,.16)}
+  h1{margin:0 0 8px;font-family:Amiri,serif;font-size:27px;color:var(--wine)}
+  p{margin:0;color:#6f5661;font-size:14.5px}
+  .spinner{width:38px;height:38px;margin:0 auto 18px;border:3px solid #f7dce6;border-top-color:var(--wine);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{color:#a12b3c;font-weight:700}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:18px;padding:0 24px;border-radius:999px;background:var(--wine);color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<main class="card" role="status" aria-live="polite">
+  <div class="spinner" id="spinner"></div>
+  <h1 id="title">جارٍ إتمام تسجيل الدخول…</h1>
+  <p id="text">لحظات قليلة وسيتم تحويلك تلقائيًا.</p>
+  <a class="btn" id="back" href="./" hidden>العودة إلى الأكاديمية</a>
+</main>
+<script src="local-client.js?v=20261213h"></script>
+<script src="config.js?v=20261204a"></script>
+<script>
+(function () {
+  'use strict';
+  var d = document;
+  function $(id) { return d.getElementById(id); }
+  function safeNext(value) {
+    value = String(value || '');
+    if (!value || value.charAt(0) !== '/' || value.indexOf('//') === 0 || value.indexOf('\\') !== -1) return '/?auth=google';
+    return value;
+  }
+  function show(title, text, err) {
+    $('spinner').hidden = true;
+    $('title').textContent = title;
+    $('text').textContent = text || '';
+    if (err) $('title').className = 'err';
+    $('back').hidden = false;
+  }
+
+  var query = new URLSearchParams(location.search);
+  var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var next = safeNext(query.get('next'));
+  var error = query.get('error');
+
+  if (error) {
+    show('تعذّر تسجيل الدخول', error, true);
+    return;
+  }
+
+  var accessToken = hash.get('access_token');
+  var refreshToken = hash.get('refresh_token');
+  if (!accessToken || !refreshToken) {
+    show('لم يكتمل تسجيل الدخول', 'لم نجد بيانات الجلسة. أعد المحاولة من زر غوغل.', true);
+    return;
+  }
+
+  // إزالة رموز الدخول من شريط العنوان مباشرة.
+  try { history.replaceState(null, '', location.pathname + '?next=' + encodeURIComponent(next)); } catch (e) {}
+
+  var sb = window.ishraqClient ? window.ishraqClient() : null;
+  if (!sb) {
+    show('تعذّر تجهيز الحساب', 'تعذّر تحميل عميل الحسابات المحلي.', true);
+    return;
+  }
+
+  sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(function (result) {
+    if (result.error) {
+      show('تعذّر إتمام الجلسة', 'انتهت صلاحية رابط الدخول. أعد المحاولة.', true);
+      return;
+    }
+    location.replace(next);
+  }).catch(function () {
+    show('تعذّر الاتصال', 'تحقّق من الإنترنت ثم أعد المحاولة.', true);
+  });
+})();
+</script>
+</body>
+</html>

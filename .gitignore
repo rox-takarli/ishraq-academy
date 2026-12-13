@@ -1,0 +1,28 @@
+# أسرار وإعدادات محلية
+.env
+.env.*
+!.env.example
+
+# بيانات الموقع الحيّة (نسخ احتياطي فقط، لا تُرفع)
+data/db.json
+data/auth-secret.txt
+data/*.tmp
+
+# ملفات مرفوعة
+uploads/*
+!uploads/.gitkeep
+
+# حزم
+node_modules/
+npm-debug.log*
+
+# نظام التشغيل
+.DS_Store
+Thumbs.db
+
+# نسخ احتياطية للبيانات
+data/*backup*.json
+
+# ملفات ترحيل تحمل بيانات المستخدمين (تبقى محليًا)
+supabase/02_data.sql
+supabase/apply_all.sql
