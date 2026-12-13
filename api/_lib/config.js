@@ -35,11 +35,15 @@ function resolveSecret() {
   return secret;
 }
 
-const publicOrigin = String(process.env.PUBLIC_ORIGIN || '').replace(/\/$/, '');
 const isVercel = !!process.env.VERCEL;
+// نطاق الإنتاج الثابت. يضمن أن رابط رجوع غوغل مطابق دائمًا للمسجّل في Google Cloud.
+const DEFAULT_PUBLIC_ORIGIN = 'https://ishraq-academy-f3m8.vercel.app';
+const publicOrigin = String(process.env.PUBLIC_ORIGIN || (isVercel ? DEFAULT_PUBLIC_ORIGIN : '')).replace(/\/$/, '');
 const isProd = String(process.env.NODE_ENV || '').toLowerCase() === 'production' || isVercel;
 
-const googleClientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+// Client ID عام وليس سرًّا، فيصلح كقيمة افتراضية. السرّ يبقى في متغيرات البيئة فقط.
+const DEFAULT_GOOGLE_CLIENT_ID = '581708757696-4lqj10l1qrg8q6s9ha54p6568qfj3743.apps.googleusercontent.com';
+const googleClientId = String(process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim();
 const googleClientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
 const facebookAppId = String(process.env.FACEBOOK_APP_ID || process.env.FACEBOOK_CLIENT_ID || '').trim();
 const facebookAppSecret = String(process.env.FACEBOOK_APP_SECRET || process.env.FACEBOOK_CLIENT_SECRET || '').trim();
