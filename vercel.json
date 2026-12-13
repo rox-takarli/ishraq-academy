@@ -43,7 +43,7 @@
       ]
     },
     {
-      "source": "/(config.js|account-sync.js|BACKEND-SETUP.md|ADMIN-SETUP.txt|scripts/(.*))",
+      "source": "/config.js",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -52,7 +52,43 @@
       ]
     },
     {
-      "source": "/(auth-callback.html|api/(.*))",
+      "source": "/account-sync.js",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/BACKEND-SETUP.md",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/ADMIN-SETUP.txt",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/scripts/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/auth-callback.html",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -65,7 +101,47 @@
       ]
     },
     {
-      "source": "/(config.js|account-sync.js|index.html|mobile.html)",
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/account-sync.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/mobile.html",
       "headers": [
         {
           "key": "Cache-Control",
