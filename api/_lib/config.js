@@ -1,4 +1,5 @@
-// إعدادات خادم Node.js — كل البيانات تُخزَّن محليًا في ملفات JSON.
+// Server config for Node.js / Render / Vercel.
+// Reads .env locally; on Render/Vercel set env vars in the dashboard.
 const path = require('path');
 const fs = require('fs');
 try { require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') }); } catch (e) {}
@@ -15,8 +16,8 @@ function list(value) {
     .filter(Boolean);
 }
 
-// سرّ توقيع الجلسات. إن لم يُضبط في متغيرات البيئة ننشئه مرة واحدة ونحفظه في data/auth-secret.txt
-// حتى لا تنتهي كل الجلسات عند إعادة تشغيل الخادم.
+// Auth/session signing secret.
+// Prefer AUTH_SECRET env var. As a local fallback, persist a generated secret in data/auth-secret.txt.
 function resolveSecret() {
   const envSecret = String(process.env.AUTH_SECRET || process.env.COOKIE_SECRET || '').trim();
   if (envSecret) return envSecret;
@@ -36,12 +37,19 @@ function resolveSecret() {
 }
 
 const isVercel = !!process.env.VERCEL;
-// نطاق الإنتاج الثابت. يضمن أن رابط رجوع غوغل مطابق دائمًا للمسجّل في Google Cloud.
-const DEFAULT_PUBLIC_ORIGIN = 'https://ishraq-academy-f3m8.vercel.app';
-const publicOrigin = String(process.env.PUBLIC_ORIGIN || (isVercel ? DEFAULT_PUBLIC_ORIGIN : '')).replace(/\/$/, '');
-const isProd = String(process.env.NODE_ENV || '').toLowerCase() === 'production' || isVercel;
+const isRender = !!process.env.RENDER || !!String(process.env.RENDER_EXTERNAL_URL || '').trim();
 
-// Client ID عام وليس سرًّا، فيصلح كقيمة افتراضية. السرّ يبقى في متغيرات البيئة فقط.
+// Public origin used for Google OAuth callback/redirects.
+// Render: set PUBLIC_ORIGIN=https://<your-service>.onrender.com (recommended).
+const renderOrigin = String(process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/$/, '');
+const DEFAULT_PUBLIC_ORIGIN = 'https://ishraq-academy-f3m8.vercel.app';
+const publicOrigin = String(
+  process.env.PUBLIC_ORIGIN || renderOrigin || (isVercel ? DEFAULT_PUBLIC_ORIGIN : '')
+).trim().replace(/\/$/, '');
+
+const isProd = String(process.env.NODE_ENV || '').toLowerCase() === 'production' || isVercel || isRender;
+
+// Google OAuth. Client ID can be defaulted; client secret MUST come from env.
 const DEFAULT_GOOGLE_CLIENT_ID = '581708757696-4lqj10l1qrg8q6s9ha54p6568qfj3743.apps.googleusercontent.com';
 const googleClientId = String(process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim();
 const googleClientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
@@ -53,6 +61,7 @@ const turnstileSecretKey = String(process.env.TURNSTILE_SECRET_KEY || '').trim()
 const config = {
   isProd: isProd,
   isVercel: isVercel,
+  isRender: isRender,
   publicOrigin: publicOrigin,
   dataDir: dataDir,
   mediaDir: mediaDir,
